@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+.vault
+*.log
+.DS_Store
+coverage
+.vscode
+.idea
+.vercel
+tsconfig.tsbuildinfo

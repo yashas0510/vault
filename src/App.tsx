@@ -233,7 +233,7 @@ export default function App(){
     <header className="header">
       <div style={{maxWidth:1100, margin:'0 auto', padding:'14px 16px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12}}>
         <div style={{display:'flex', alignItems:'center', gap:12}}>
-          <div style={{width:36,height:36,borderRadius:10,background:'linear-gradient(135deg,#2dd4bf,#22d3ee)',display:'grid',placeItems:'center',fontWeight:800,color:'#05201c'}}>VG</div>
+          <div style={{width:36,height:36,borderRadius:10,background:'linear-gradient(135deg,#f2792f,#f5b921)',display:'grid',placeItems:'center',fontWeight:800,color:'#141414'}}>VG</div>
           <div>
             <div style={{fontWeight:800, letterSpacing:.3}}>VaultGuard</div>
             <div className="small">Zero-knowledge · Local-first · Argon2id + AES-GCM</div>
@@ -250,6 +250,7 @@ export default function App(){
     <main style={{maxWidth:1100, margin:'0 auto', padding:'20px 16px'}}>
       {view==='create' && (
         <div className="grid" style={{maxWidth:560, margin:'40px auto'}}>
+          <FuturisticKeyboard />
           <div className="card">
             <h2 style={{margin:'0 0 6px'}}>Create your vault</h2>
             <p className="small">Your master password is <b>never stored</b> and never sent anywhere. If you forget it, the vault cannot be recovered — by design.</p>
@@ -267,7 +268,7 @@ export default function App(){
               <button className="btn btn-primary" disabled={kdfBusy} type="submit">{kdfBusy? 'Deriving key…' : 'Create & Unlock'}</button>
             </form>
           </div>
-          <div className="small" style={{background:'rgba(45,212,191,.08)',border:'1px solid rgba(45,212,191,.25)',padding:'8px 10px',borderRadius:10}}>
+          <div className="small" style={{background:'rgba(245,185,33,.08)',border:'1px solid rgba(245,185,33,.25)',padding:'8px 10px',borderRadius:10}}>
             <b>Local-first:</b> Vault is stored encrypted in this browser on <span className="mono">{typeof location!=='undefined'?location.host:'this origin'}</span> only. It does not sync between localhost and vercel.app. Use <b>Export encrypted vault</b> → Import on the other device to transfer.
           </div>
           <ImportCard importText={importText} setImportText={setImportText} onImport={handleImportEncrypted} />
@@ -276,6 +277,7 @@ export default function App(){
 
       {view==='unlock' && encrypted && (
         <div className="grid" style={{maxWidth:560, margin:'40px auto'}}>
+          <FuturisticKeyboard />
           <div className="card">
             <h2 style={{margin:'0 0 6px'}}>Unlock vault</h2>
             <p className="small">Decryption happens locally. Your master password never leaves this device.</p>
@@ -289,7 +291,7 @@ export default function App(){
               <div className="small">Forgot password? There is no recovery — zero-knowledge means no one can decrypt without it.</div>
             </form>
           </div>
-          <div className="small" style={{background:'rgba(45,212,191,.08)',border:'1px solid rgba(45,212,191,.25)',padding:'8px 10px',borderRadius:10}}>
+          <div className="small" style={{background:'rgba(245,185,33,.08)',border:'1px solid rgba(245,185,33,.25)',padding:'8px 10px',borderRadius:10}}>
             <b>Local-first:</b> Encrypted vault lives on <span className="mono">{typeof location!=='undefined'?location.host:'this origin'}</span> only. Refresh keeps it on this origin; localhost ↔ vercel.app are isolated. Use Export/Import to move it.
           </div>
           <ImportCard importText={importText} setImportText={setImportText} onImport={handleImportEncrypted} />
@@ -420,6 +422,81 @@ export default function App(){
   </div>)
 }
 
+/* Futuristic keyboard hero — ui.debbie "Futuristic Portfolio" reel inspired.
+   Decorative only: the wide key just focuses the master-password field.
+   All crypto/unlock logic lives in the form below and is untouched. */
+const VG_PHRASES = ['vaultguard — zero knowledge', 'argon2id + aes-256-gcm', 'your password never leaves this device', 'type master password below']
+const VG_KEY_ROWS: { letter: string; bg: string; fg: string }[][] = [
+  [
+    { letter: 'V', bg: '#f2792f', fg: '#141414' },
+    { letter: 'A', bg: '#f5b921', fg: '#141414' },
+    { letter: 'U', bg: '#efe6d2', fg: '#141414' },
+    { letter: 'L', bg: '#7ac74f', fg: '#141414' },
+    { letter: 'T', bg: '#b8e356', fg: '#141414' },
+  ],
+  [
+    { letter: 'G', bg: '#e79bc0', fg: '#141414' },
+    { letter: 'U', bg: '#a5522d', fg: '#ffffff' },
+    { letter: 'A', bg: '#f2792f', fg: '#141414' },
+    { letter: 'R', bg: '#f5b921', fg: '#141414' },
+  ],
+]
+
+function FuturisticKeyboard(){
+  const [text, setText] = useState('')
+  const [active, setActive] = useState(0)
+
+  useEffect(()=>{
+    let phrase = 0, char = 0, deleting = false
+    let timer: number
+    const tick = ()=>{
+      const current = VG_PHRASES[phrase]
+      if(!deleting){
+        char++
+        setText(current.slice(0, char))
+        if(char === current.length){ deleting = true; timer = window.setTimeout(tick, 1600); return }
+        timer = window.setTimeout(tick, 85)
+      } else {
+        char--
+        setText(current.slice(0, char))
+        if(char === 0){ deleting = false; phrase = (phrase + 1) % VG_PHRASES.length }
+        timer = window.setTimeout(tick, char === 0 ? 350 : 40)
+      }
+    }
+    tick()
+    return ()=> window.clearTimeout(timer)
+  },[])
+
+  useEffect(()=>{
+    const id = window.setInterval(()=> setActive(a=> (a + 1) % 9), 650)
+    return ()=> window.clearInterval(id)
+  },[])
+
+  const focusPassword = ()=>{
+    const el = document.querySelector('input[type="password"]') as HTMLElement | null
+    el?.focus()
+  }
+
+  let keyIndex = 0
+  return (<div>
+    <p style={{textAlign:'center', margin:'0 0 12px'}}><span className="pill">● Zero-knowledge · Local-first · No backend</span></p>
+    <div className="vg-device">
+      <div className="vg-screen"><span>~/ {text}<span className="vg-cursor">▌</span></span></div>
+      <div className="vg-keys">
+        {VG_KEY_ROWS.map((row, r)=> (
+          <div key={r} className="vg-row">
+            {row.map(key=> {
+              const idx = keyIndex++
+              return <span key={key.letter + idx} className={`vg-key${active === idx ? ' active' : ''}`} style={{background: key.bg, color: key.fg}}>{key.letter}</span>
+            })}
+            {r === 1 && <button type="button" className="vg-wide" onClick={focusPassword} aria-label="Focus master password field">ENTER · UNLOCK</button>}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>)
+}
+
 function FieldRow({label, value, onCopy, href, masked, canReveal, onToggle}:{label:string; value:string; onCopy:()=>void; href?:string|null; masked?:boolean; canReveal?:boolean; onToggle?:()=>void}){
   const [copied,setCopied]=useState(false)
   return (<div style={{display:'flex', alignItems:'center', gap:8, justifyContent:'space-between', background:'var(--panel)', border:'1px solid var(--border)', padding:'8px 10px', borderRadius:10}}>
@@ -436,7 +513,7 @@ function FieldRow({label, value, onCopy, href, masked, canReveal, onToggle}:{lab
 
 function TOTPRow({code, onCopy}:{id:string; secret:string; code?:string; onCopy:()=>void}){
   const t = getTOTPTiming()
-  return (<div style={{display:'flex', alignItems:'center', gap:8, justifyContent:'space-between', background:'rgba(45,212,191,.08)', border:'1px solid rgba(45,212,191,.3)', padding:'8px 10px', borderRadius:10}}>
+  return (<div style={{display:'flex', alignItems:'center', gap:8, justifyContent:'space-between', background:'rgba(245,185,33,.08)', border:'1px solid rgba(245,185,33,.3)', padding:'8px 10px', borderRadius:10}}>
     <div>
       <div className="small">TOTP code (30s)</div>
       <div className="mono" style={{fontSize:'1.2rem', letterSpacing:2}}>{code ?? '······'} <span className="small">({t.remaining}s)</span></div>
